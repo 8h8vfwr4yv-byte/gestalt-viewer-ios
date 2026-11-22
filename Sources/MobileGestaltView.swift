@@ -501,7 +501,7 @@ struct KeyBrowserView: View {
                             .lineLimit(1)
                         Text(value.displayText)
                             .font(.caption)
-                            .foregroundStyle(value.succeeded ? .secondary : .red)
+                            .foregroundStyle(value.succeeded ? Color.secondary : Color.red)
                             .lineLimit(1)
                     }
                 }
@@ -559,7 +559,7 @@ struct KeyDetailView: View {
             }
             Section("当前值") {
                 Text(value.displayText)
-                    .foregroundStyle(value.succeeded ? .primary : .red)
+                    .foregroundStyle(value.succeeded ? Color.primary : Color.red)
             }
             Section {
                 Button {
