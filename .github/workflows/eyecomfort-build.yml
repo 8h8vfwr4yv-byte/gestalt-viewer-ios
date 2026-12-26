@@ -1,0 +1,49 @@
+name: GestaltEdit eye-comfort unsigned IPA
+on:
+  push:
+    branches: ["codex-eyecomfort-18pro"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Unpack approved source archive
+        run: unzip -q GestaltEdit-18Pro-EyeComfort-source.zip
+      - name: Build unsigned archive
+        working-directory: GestaltEdit-18Pro-EyeComfort-source
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild archive -project GestaltEdit.xcodeproj -scheme GestaltEdit -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/GestaltEdit.xcarchive" CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+      - name: Package and verify IPA
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/Payload" "$GITHUB_WORKSPACE/artifacts"
+          cp -R "$RUNNER_TEMP/GestaltEdit.xcarchive/Products/Applications/GestaltEdit.app" "$RUNNER_TEMP/Payload/"
+          app="$RUNNER_TEMP/Payload/GestaltEdit.app"
+          /usr/bin/python3 - "$app" <<'PY'
+          import plistlib, pathlib, sys
+          a=pathlib.Path(sys.argv[1])
+          m=plistlib.loads((a/'Info.plist').read_bytes())
+          w=plistlib.loads((a/'Watch/GestaltWatch.app/Info.plist').read_bytes())
+          target='id91781231235756app.bamboo2779.brussels691'
+          assert m['CFBundleIdentifier']==target, m['CFBundleIdentifier']
+          assert m['CFBundleShortVersionString']=='3.0.2',m['CFBundleShortVersionString']
+          assert w['CFBundleIdentifier']==target+'.watchkitapp',w['CFBundleIdentifier']
+          assert w['WKCompanionAppBundleIdentifier']==target,w['WKCompanionAppBundleIdentifier']
+          print('Verified main and Watch bundle IDs; version 3.0.2.')
+          PY
+          (cd "$RUNNER_TEMP" && zip -qry "$GITHUB_WORKSPACE/artifacts/GestaltEdit-v3.0.2-18Pro-EyeComfort.ipa" Payload)
+          unzip -t "$GITHUB_WORKSPACE/artifacts/GestaltEdit-v3.0.2-18Pro-EyeComfort.ipa" | tail -1
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GestaltEdit-18Pro-EyeComfort
+          path: artifacts/GestaltEdit-v3.0.2-18Pro-EyeComfort.ipa
+          if-no-files-found: error
+          retention-days: 7
